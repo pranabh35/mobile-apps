@@ -1,0 +1,46 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Create the Android project files (keeps your lib and test folders)
+        run: |
+          cp -r lib /tmp/lib_backup
+          cp -r test /tmp/test_backup
+          flutter create . --project-name medistore --org com.example --platforms android
+          rm -rf lib test
+          cp -r /tmp/lib_backup lib
+          cp -r /tmp/test_backup test
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Save the APK so you can download it
+        uses: actions/upload-artifact@v4
+        with:
+          name: medistore-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
